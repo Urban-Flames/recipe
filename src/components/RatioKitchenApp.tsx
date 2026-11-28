@@ -120,16 +120,16 @@ export default function RatioKitchenApp({
       <header className="bg-white border-b border-stone-200 sticky top-0 z-30 no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
           {/* Brand Identity */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0 font-mono font-extrabold text-sm">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0 font-mono font-extrabold text-sm">
               RK
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-extrabold tracking-tight text-slate-900">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">
                   RatioKitchen
                 </h1>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="hidden xs:inline-flex sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                   {isAdmin ? 'Admin Write Access' : 'View & Scale Mode'}
                 </span>
               </div>
@@ -144,7 +144,7 @@ export default function RatioKitchenApp({
             <button
               type="button"
               onClick={() => setActiveView('frontend')}
-              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition ${
+              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-10 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition ${
                 activeView === 'frontend'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -155,7 +155,7 @@ export default function RatioKitchenApp({
             <button
               type="button"
               onClick={handleSwitchToBackend}
-              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition ${
+              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-10 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition ${
                 activeView === 'backend'
                   ? 'bg-white text-slate-900 shadow-xs font-bold'
                   : 'text-slate-600 hover:text-slate-900'
@@ -166,7 +166,7 @@ export default function RatioKitchenApp({
           </nav>
 
           {/* Right Auth & Admin Actions */}
-          <div className="flex items-center gap-2 order-2 sm:order-3">
+          <div className="flex items-center gap-2 order-2 sm:order-3 shrink-0">
             {isAdmin && (
               <>
                 <span className="hidden md:inline-flex items-center px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold bg-slate-900 text-amber-300">
@@ -175,14 +175,15 @@ export default function RatioKitchenApp({
                 <button
                   type="button"
                   onClick={handleOpenNewRecipe}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 shadow-sm transition"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-10 sm:min-h-11 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 whitespace-nowrap shadow-sm transition"
                 >
-                  <span>+ New Recipe</span>
+                  <span>+ New</span>
+                  <span className="hidden sm:inline">Recipe</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 transition"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-10 sm:min-h-11 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 whitespace-nowrap transition"
                 >
                   <span>Logout</span>
                 </button>
@@ -193,9 +194,10 @@ export default function RatioKitchenApp({
               <button
                 type="button"
                 onClick={() => setIsLoginModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 bg-amber-100 hover:bg-amber-200 border border-amber-300 transition"
+                className="inline-flex items-center justify-center gap-1.5 min-h-10 sm:min-h-11 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 bg-amber-100 hover:bg-amber-200 border border-amber-300 whitespace-nowrap transition"
               >
-                <span>Admin Login</span>
+                <span className="hidden sm:inline">Admin</span>
+                <span>Login</span>
               </button>
             )}
           </div>
