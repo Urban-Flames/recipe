@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Recipe } from '@/lib/types';
+import { CategoryRecord, Recipe } from '@/lib/types';
 import FrontEndScaler from './FrontEndScaler';
 import AdminDashboard from './AdminDashboard';
 import RecipeBuilderModal from './RecipeBuilderModal';
@@ -9,6 +9,7 @@ import AdminLoginModal from './AdminLoginModal';
 
 interface RatioKitchenAppProps {
   initialRecipes: Recipe[];
+  initialCategories: CategoryRecord[];
   initialAdminUser: string | null;
 }
 
@@ -20,9 +21,11 @@ interface ToastItem {
 
 export default function RatioKitchenApp({
   initialRecipes,
+  initialCategories,
   initialAdminUser,
 }: RatioKitchenAppProps) {
   const [recipes, setRecipes] = useState<Recipe[]>(initialRecipes);
+  const [categories, setCategories] = useState<CategoryRecord[]>(initialCategories);
   const [adminUser, setAdminUser] = useState<string | null>(initialAdminUser);
   const [activeView, setActiveView] = useState<'frontend' | 'backend'>('frontend');
 
@@ -209,6 +212,7 @@ export default function RatioKitchenApp({
         {activeView === 'frontend' ? (
           <FrontEndScaler
             recipes={recipes}
+            categories={categories}
             selectedRecipe={selectedRecipe}
             targetBaseQty={targetBaseQty}
             onSelectRecipe={handleSelectRecipe}
@@ -219,6 +223,7 @@ export default function RatioKitchenApp({
         ) : (
           <AdminDashboard
             recipes={recipes}
+            categories={categories}
             adminUsername={adminUser || 'admin'}
             onCreateNew={handleOpenNewRecipe}
             onEditRecipe={handleEditRecipe}
@@ -230,6 +235,7 @@ export default function RatioKitchenApp({
                 setTargetBaseQty(next[0].baseIngredient.quantity);
               }
             }}
+            onCategoriesChange={setCategories}
             onRequireAuth={() => {
               setAdminUser(null);
               setActiveView('frontend');
@@ -255,6 +261,7 @@ export default function RatioKitchenApp({
       <RecipeBuilderModal
         isOpen={isBuilderOpen}
         editingRecipe={editingRecipe}
+        categories={categories}
         onClose={() => {
           setIsBuilderOpen(false);
           setEditingRecipe(null);

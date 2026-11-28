@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import {
+  CategoryRecord,
   ProcessStep,
   Recipe,
   RecipeCategory,
@@ -12,13 +13,14 @@ import {
 interface RecipeBuilderModalProps {
   isOpen: boolean;
   editingRecipe: Recipe | null;
+  categories: CategoryRecord[];
   onClose: () => void;
   onSaved: (saved: Recipe, isEdit: boolean) => void;
   onRequireAuth: () => void;
   onToast: (msg: string, type?: "success" | "error" | "info") => void;
 }
 
-const CATEGORIES: RecipeCategory[] = [
+const FALLBACK_CATEGORIES = [
   "Baking",
   "Mains",
   "Pastry & Dessert",
@@ -44,13 +46,17 @@ const ING_UNITS = [
 export default function RecipeBuilderModal({
   isOpen,
   editingRecipe,
+  categories,
   onClose,
   onSaved,
   onRequireAuth,
   onToast,
 }: RecipeBuilderModalProps) {
+  const categoryOptions: string[] =
+    categories.length > 0 ? categories.map((c) => c.name) : FALLBACK_CATEGORIES;
+
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<RecipeCategory>("Baking");
+  const [category, setCategory] = useState<RecipeCategory>(categoryOptions[0] || "Baking");
   const [baseYieldNote, setBaseYieldNote] = useState("");
   const [prepTime, setPrepTime] = useState("");
   const [serviceTime, setServiceTime] = useState("");
@@ -66,9 +72,10 @@ export default function RecipeBuilderModal({
   useEffect(() => {
     if (!isOpen) return;
     setError("");
+    const defaultCat = categoryOptions[0] || "Baking";
     if (editingRecipe) {
       setTitle(editingRecipe.title);
-      setCategory(editingRecipe.category);
+      setCategory(editingRecipe.category || defaultCat);
       setBaseYieldNote(editingRecipe.baseYieldNote || "");
       setPrepTime(editingRecipe.prepTime || "");
       setServiceTime(editingRecipe.serviceTime || "");
@@ -88,7 +95,7 @@ export default function RecipeBuilderModal({
       );
     } else {
       setTitle("");
-      setCategory("Baking");
+      setCategory(defaultCat);
       setBaseYieldNote("");
       setPrepTime("");
       setServiceTime("");
@@ -114,9 +121,14 @@ export default function RecipeBuilderModal({
       setPreppingProcess([{ step: "", time: "" }]);
       setServingProcedure([{ step: "", time: "" }]);
     }
-  }, [isOpen, editingRecipe]);
+  }, [isOpen, editingRecipe, categories]);
 
   if (!isOpen) return null;
+
+  const selectChoices =
+    editingRecipe?.category && !categoryOptions.includes(editingRecipe.category)
+      ? [editingRecipe.category, ...categoryOptions]
+      : categoryOptions;
 
   function formatLiveRatio(qty: number, unit: string) {
     const bQty = Number(baseQty) || 0;
@@ -251,11 +263,11 @@ export default function RecipeBuilderModal({
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-3 sm:p-6 overflow-y-auto">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-2 sm:p-6 overflow-y-auto">
       <div className="bg-white rounded-2xl border border-stone-200 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden my-auto">
-        <div className="px-6 py-4 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-4 bg-stone-50 border-b border-stone-200 flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900">
               {editingRecipe
                 ? "Edit Recipe & Procedures"
                 : "Create New Base-Scaled Recipe"}
@@ -268,7 +280,7 @@ export default function RecipeBuilderModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-stone-200/70 transition"
+            className="min-w-10 min-h-10 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-stone-200/70 transition flex items-center justify-center shrink-0"
           >
             ✕
           </button>
@@ -277,7 +289,7 @@ export default function RecipeBuilderModal({
         <form
           id="builderForm"
           onSubmit={handleSubmit}
-          className="p-6 overflow-y-auto space-y-6 flex-1"
+          className="p-4 sm:p-6 overflow-y-auto space-y-5 sm:space-y-6 flex-1"
         >
           {error && (
             <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
@@ -297,7 +309,7 @@ export default function RecipeBuilderModal({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Artisan Sourdough Country Loaf"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none"
+                className="w-full min-h-11 px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none"
               />
             </div>
 
@@ -308,9 +320,9 @@ export default function RecipeBuilderModal({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as RecipeCategory)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none"
+                className="w-full min-h-11 px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none"
               >
-                {CATEGORIES.map((cat) => (
+                {selectChoices.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
                   </option>
@@ -327,7 +339,7 @@ export default function RecipeBuilderModal({
                 value={baseYieldNote}
                 onChange={(e) => setBaseYieldNote(e.target.value)}
                 placeholder="e.g., 2 Loaves / 4 Portions"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none"
+                className="w-full min-h-11 px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none"
               />
             </div>
 
@@ -340,7 +352,7 @@ export default function RecipeBuilderModal({
                 value={prepTime}
                 onChange={(e) => setPrepTime(e.target.value)}
                 placeholder="e.g., 35 mins active + bulk ferment"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none"
+                className="w-full min-h-11 px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none"
               />
             </div>
 
@@ -353,7 +365,7 @@ export default function RecipeBuilderModal({
                 value={serviceTime}
                 onChange={(e) => setServiceTime(e.target.value)}
                 placeholder="e.g., 42 mins bake @ 245°C"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none"
+                className="w-full min-h-11 px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 outline-none"
               />
             </div>
           </div>
@@ -389,7 +401,7 @@ export default function RecipeBuilderModal({
                   value={baseName}
                   onChange={(e) => setBaseName(e.target.value)}
                   placeholder="e.g., Unbleached Bread Flour"
-                  className="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-sm font-medium focus:ring-2 focus:ring-amber-500 outline-none"
+                  className="w-full min-h-11 px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-sm font-medium focus:ring-2 focus:ring-amber-500 outline-none"
                 />
               </div>
               <div className="sm:col-span-3">
@@ -403,7 +415,7 @@ export default function RecipeBuilderModal({
                   min="0.01"
                   value={baseQty}
                   onChange={(e) => setBaseQty(parseFloat(e.target.value) || 0)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-sm font-mono font-semibold focus:ring-2 focus:ring-amber-500 outline-none"
+                  className="w-full min-h-11 px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-sm font-mono font-semibold focus:ring-2 focus:ring-amber-500 outline-none"
                 />
               </div>
               <div className="sm:col-span-3">
@@ -413,7 +425,7 @@ export default function RecipeBuilderModal({
                 <select
                   value={baseUnit}
                   onChange={(e) => setBaseUnit(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-sm font-medium focus:ring-2 focus:ring-amber-500 outline-none"
+                  className="w-full min-h-11 px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-sm font-medium focus:ring-2 focus:ring-amber-500 outline-none"
                 >
                   {BASE_UNITS.map((u) => (
                     <option key={u} value={u}>
@@ -427,7 +439,7 @@ export default function RecipeBuilderModal({
 
           {/* Section 3: Secondary Linked Ingredients */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
                   Linked Secondary Ingredients
@@ -440,7 +452,7 @@ export default function RecipeBuilderModal({
               <button
                 type="button"
                 onClick={addIngredientRow}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-900 bg-amber-100 hover:bg-amber-200 transition"
+                className="inline-flex items-center gap-1 min-h-10 px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-900 bg-amber-100 hover:bg-amber-200 shrink-0 transition"
               >
                 + Add Ingredient
               </button>
@@ -461,7 +473,7 @@ export default function RecipeBuilderModal({
                       onChange={(e) =>
                         updateIngredient(ing.id, "name", e.target.value)
                       }
-                      className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs font-medium focus:border-amber-500 outline-none"
+                      className="w-full min-h-10 px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs font-medium focus:border-amber-500 outline-none"
                     />
                   </div>
                   <div className="col-span-4 sm:col-span-2">
@@ -479,7 +491,7 @@ export default function RecipeBuilderModal({
                           parseFloat(e.target.value) || 0,
                         )
                       }
-                      className="w-full px-2.5 py-2 rounded-lg border border-stone-300 bg-white text-xs font-mono font-semibold focus:border-amber-500 outline-none"
+                      className="w-full min-h-10 px-2.5 py-2 rounded-lg border border-stone-300 bg-white text-xs font-mono font-semibold focus:border-amber-500 outline-none"
                     />
                   </div>
                   <div className="col-span-4 sm:col-span-2">
@@ -488,7 +500,7 @@ export default function RecipeBuilderModal({
                       onChange={(e) =>
                         updateIngredient(ing.id, "unit", e.target.value)
                       }
-                      className="w-full px-2 py-2 rounded-lg border border-stone-300 bg-white text-xs font-medium focus:border-amber-500 outline-none"
+                      className="w-full min-h-10 px-2 py-2 rounded-lg border border-stone-300 bg-white text-xs font-medium focus:border-amber-500 outline-none"
                     >
                       {ING_UNITS.map((u) => (
                         <option key={u} value={u}>
@@ -510,14 +522,14 @@ export default function RecipeBuilderModal({
                       onChange={(e) =>
                         updateIngredient(ing.id, "note", e.target.value)
                       }
-                      className="w-full px-2.5 py-2 rounded-lg border border-stone-300 bg-white text-xs focus:border-amber-500 outline-none"
+                      className="w-full min-h-10 px-2.5 py-2 rounded-lg border border-stone-300 bg-white text-xs focus:border-amber-500 outline-none"
                     />
                   </div>
                   <div className="col-span-2 sm:col-span-1 flex justify-end">
                     <button
                       type="button"
                       onClick={() => removeIngredientRow(ing.id)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
+                      className="min-w-9 min-h-9 p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition flex items-center justify-center"
                       title="Remove item"
                     >
                       ✕
@@ -530,7 +542,7 @@ export default function RecipeBuilderModal({
 
           {/* Section 4: Prepping Process */}
           <div className="p-4 rounded-2xl bg-sky-50/60 border border-sky-200/80 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-sky-950">
                   Prepping Process (Mise en Place &amp; Preparation)
@@ -548,7 +560,7 @@ export default function RecipeBuilderModal({
                     { step: "", time: "" },
                   ])
                 }
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold text-sky-900 bg-sky-200/70 hover:bg-sky-200 transition"
+                className="inline-flex items-center gap-1 min-h-10 px-3 py-1.5 rounded-xl text-xs font-semibold text-sky-900 bg-sky-200/70 hover:bg-sky-200 shrink-0 transition"
               >
                 + Add Prep Step
               </button>
@@ -558,70 +570,74 @@ export default function RecipeBuilderModal({
               {preppingProcess.map((item, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center gap-2 bg-white p-2 rounded-xl border border-stone-200"
+                  className="flex flex-col sm:flex-row sm:items-center gap-2 bg-white p-2.5 sm:p-2 rounded-xl border border-stone-200"
                 >
-                  <span className="w-6 h-6 rounded-lg bg-stone-100 text-slate-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
-                    {idx + 1}
-                  </span>
-                  <input
-                    type="text"
-                    placeholder="Prepping step instruction..."
-                    value={item.step}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setPreppingProcess((prev) =>
-                        prev.map((s, i) =>
-                          i === idx ? { ...s, step: val } : s,
-                        ),
-                      );
-                    }}
-                    className="flex-1 px-3 py-1.5 rounded-lg border border-stone-200 text-xs focus:border-amber-500 outline-none"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Time (e.g. 5m)"
-                    value={item.time || ""}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setPreppingProcess((prev) =>
-                        prev.map((s, i) =>
-                          i === idx ? { ...s, time: val } : s,
-                        ),
-                      );
-                    }}
-                    className="w-24 sm:w-28 px-2.5 py-1.5 rounded-lg border border-stone-200 font-mono text-xs focus:border-amber-500 outline-none"
-                  />
-                  <div className="flex items-center shrink-0">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        moveStep(preppingProcess, setPreppingProcess, idx, -1)
-                      }
-                      className="p-1 text-slate-400 hover:text-slate-700"
-                      title="Move Up"
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        moveStep(preppingProcess, setPreppingProcess, idx, 1)
-                      }
-                      className="p-1 text-slate-400 hover:text-slate-700"
-                      title="Move Down"
-                    >
-                      ↓
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        removeStep(preppingProcess, setPreppingProcess, idx)
-                      }
-                      className="p-1 text-slate-400 hover:text-red-600"
-                      title="Remove Step"
-                    >
-                      ✕
-                    </button>
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    <span className="w-6 h-6 rounded-lg bg-stone-100 text-slate-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                      {idx + 1}
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="Prepping step instruction..."
+                      value={item.step}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPreppingProcess((prev) =>
+                          prev.map((s, i) =>
+                            i === idx ? { ...s, step: val } : s,
+                          ),
+                        );
+                      }}
+                      className="flex-1 min-w-0 min-h-10 px-3 py-1.5 rounded-lg border border-stone-200 text-xs focus:border-amber-500 outline-none"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between sm:justify-end gap-2 pl-8 sm:pl-0">
+                    <input
+                      type="text"
+                      placeholder="Time (e.g. 5m)"
+                      value={item.time || ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPreppingProcess((prev) =>
+                          prev.map((s, i) =>
+                            i === idx ? { ...s, time: val } : s,
+                          ),
+                        );
+                      }}
+                      className="w-24 sm:w-28 min-h-10 px-2.5 py-1.5 rounded-lg border border-stone-200 font-mono text-xs focus:border-amber-500 outline-none"
+                    />
+                    <div className="flex items-center shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          moveStep(preppingProcess, setPreppingProcess, idx, -1)
+                        }
+                        className="min-w-8 min-h-8 p-1 text-slate-400 hover:text-slate-700"
+                        title="Move Up"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          moveStep(preppingProcess, setPreppingProcess, idx, 1)
+                        }
+                        className="min-w-8 min-h-8 p-1 text-slate-400 hover:text-slate-700"
+                        title="Move Down"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          removeStep(preppingProcess, setPreppingProcess, idx)
+                        }
+                        className="min-w-8 min-h-8 p-1 text-slate-400 hover:text-red-600"
+                        title="Remove Step"
+                      >
+                        ✕
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -630,7 +646,7 @@ export default function RecipeBuilderModal({
 
           {/* Section 5: Serving Procedure */}
           <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-emerald-950">
                   Serving Procedure (Finishing, Plating &amp; Service)
@@ -648,7 +664,7 @@ export default function RecipeBuilderModal({
                     { step: "", time: "" },
                   ])
                 }
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-900 bg-emerald-200/70 hover:bg-emerald-200 transition"
+                className="inline-flex items-center gap-1 min-h-10 px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-900 bg-emerald-200/70 hover:bg-emerald-200 shrink-0 transition"
               >
                 + Add Serving Step
               </button>
@@ -658,70 +674,74 @@ export default function RecipeBuilderModal({
               {servingProcedure.map((item, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center gap-2 bg-white p-2 rounded-xl border border-stone-200"
+                  className="flex flex-col sm:flex-row sm:items-center gap-2 bg-white p-2.5 sm:p-2 rounded-xl border border-stone-200"
                 >
-                  <span className="w-6 h-6 rounded-lg bg-stone-100 text-slate-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
-                    {idx + 1}
-                  </span>
-                  <input
-                    type="text"
-                    placeholder="Serving step instruction..."
-                    value={item.step}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setServingProcedure((prev) =>
-                        prev.map((s, i) =>
-                          i === idx ? { ...s, step: val } : s,
-                        ),
-                      );
-                    }}
-                    className="flex-1 px-3 py-1.5 rounded-lg border border-stone-200 text-xs focus:border-amber-500 outline-none"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Time (e.g. 5m)"
-                    value={item.time || ""}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setServingProcedure((prev) =>
-                        prev.map((s, i) =>
-                          i === idx ? { ...s, time: val } : s,
-                        ),
-                      );
-                    }}
-                    className="w-24 sm:w-28 px-2.5 py-1.5 rounded-lg border border-stone-200 font-mono text-xs focus:border-amber-500 outline-none"
-                  />
-                  <div className="flex items-center shrink-0">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        moveStep(servingProcedure, setServingProcedure, idx, -1)
-                      }
-                      className="p-1 text-slate-400 hover:text-slate-700"
-                      title="Move Up"
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        moveStep(servingProcedure, setServingProcedure, idx, 1)
-                      }
-                      className="p-1 text-slate-400 hover:text-slate-700"
-                      title="Move Down"
-                    >
-                      ↓
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        removeStep(servingProcedure, setServingProcedure, idx)
-                      }
-                      className="p-1 text-slate-400 hover:text-red-600"
-                      title="Remove Step"
-                    >
-                      ✕
-                    </button>
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    <span className="w-6 h-6 rounded-lg bg-stone-100 text-slate-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                      {idx + 1}
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="Serving step instruction..."
+                      value={item.step}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setServingProcedure((prev) =>
+                          prev.map((s, i) =>
+                            i === idx ? { ...s, step: val } : s,
+                          ),
+                        );
+                      }}
+                      className="flex-1 min-w-0 min-h-10 px-3 py-1.5 rounded-lg border border-stone-200 text-xs focus:border-amber-500 outline-none"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between sm:justify-end gap-2 pl-8 sm:pl-0">
+                    <input
+                      type="text"
+                      placeholder="Time (e.g. 5m)"
+                      value={item.time || ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setServingProcedure((prev) =>
+                          prev.map((s, i) =>
+                            i === idx ? { ...s, time: val } : s,
+                          ),
+                        );
+                      }}
+                      className="w-24 sm:w-28 min-h-10 px-2.5 py-1.5 rounded-lg border border-stone-200 font-mono text-xs focus:border-amber-500 outline-none"
+                    />
+                    <div className="flex items-center shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          moveStep(servingProcedure, setServingProcedure, idx, -1)
+                        }
+                        className="min-w-8 min-h-8 p-1 text-slate-400 hover:text-slate-700"
+                        title="Move Up"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          moveStep(servingProcedure, setServingProcedure, idx, 1)
+                        }
+                        className="min-w-8 min-h-8 p-1 text-slate-400 hover:text-slate-700"
+                        title="Move Down"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          removeStep(servingProcedure, setServingProcedure, idx)
+                        }
+                        className="min-w-8 min-h-8 p-1 text-slate-400 hover:text-red-600"
+                        title="Remove Step"
+                      >
+                        ✕
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -729,11 +749,11 @@ export default function RecipeBuilderModal({
           </div>
         </form>
 
-        <div className="px-6 py-4 bg-stone-50 border-t border-stone-200 flex items-center justify-end gap-3">
+        <div className="px-4 sm:px-6 py-4 bg-stone-50 border-t border-stone-200 flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-stone-200/70 transition"
+            className="min-h-11 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-stone-200/70 transition"
           >
             Cancel
           </button>
@@ -741,7 +761,7 @@ export default function RecipeBuilderModal({
             type="submit"
             form="builderForm"
             disabled={submitting}
-            className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-60 shadow-sm transition"
+            className="min-h-11 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-60 shadow-sm transition"
           >
             {submitting ? "Saving..." : "Save Recipe to API"}
           </button>

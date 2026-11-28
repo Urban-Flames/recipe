@@ -1,21 +1,22 @@
 "use client";
 
 import React, { useState } from "react";
-import { Recipe } from "@/lib/types";
+import { CategoryRecord, Recipe } from "@/lib/types";
 
 interface AdminDashboardProps {
   recipes: Recipe[];
+  categories: CategoryRecord[];
   adminUsername: string;
   onCreateNew: () => void;
   onEditRecipe: (recipe: Recipe) => void;
   onOpenInScaler: (recipeId: string) => void;
   onRefreshRecipes: (next: Recipe[]) => void;
+  onCategoriesChange: (next: CategoryRecord[]) => void;
   onRequireAuth: () => void;
   onToast: (msg: string, type?: "success" | "error" | "info") => void;
 }
 
-const FILTER_CATEGORIES = [
-  "All",
+const FALLBACK_CATEGORY_NAMES = [
   "Baking",
   "Mains",
   "Pastry & Dessert",
@@ -25,17 +26,27 @@ const FILTER_CATEGORIES = [
 
 export default function AdminDashboard({
   recipes,
+  categories,
   adminUsername,
   onCreateNew,
   onEditRecipe,
   onOpenInScaler,
   onRefreshRecipes,
+  onCategoriesChange,
   onRequireAuth,
   onToast,
 }: AdminDashboardProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [addingCategory, setAddingCategory] = useState(false);
+
+  const categoryNames =
+    categories.length > 0
+      ? categories.map((c) => c.name)
+      : FALLBACK_CATEGORY_NAMES;
+  const filterCategories = ["All", ...categoryNames];
 
   const q = searchQuery.trim().toLowerCase();
   const filtered = recipes.filter((r) => {
@@ -48,6 +59,53 @@ export default function AdminDashboard({
       r.ingredients.some((i) => i.name.toLowerCase().includes(q));
     return matchesCat && matchesQuery;
   });
+
+  async function handleAddCategory(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) return;
+    setAddingCategory(true);
+    try {
+      const res = await fetch("/api/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmed }),
+      });
+      if (res.status === 401) {
+        onRequireAuth();
+        return;
+      }
+      if (!res.ok) {
+        onToast("Could not add category", "error");
+        return;
+      }
+      const created: CategoryRecord = await res.json();
+      if (!categories.some((c) => c.id === created.id)) {
+        onCategoriesChange([...categories, created]);
+      }
+      setNewCategoryName("");
+      onToast(`Category "${created.name}" added`);
+    } finally {
+      setAddingCategory(false);
+    }
+  }
+
+  async function handleDeleteCategory(cat: CategoryRecord) {
+    const res = await fetch(`/api/categories?id=${encodeURIComponent(cat.id)}`, {
+      method: "DELETE",
+    });
+    if (res.status === 401) {
+      onRequireAuth();
+      return;
+    }
+    if (!res.ok) {
+      onToast("Failed to remove category", "error");
+      return;
+    }
+    onCategoriesChange(categories.filter((c) => c.id !== cat.id));
+    if (activeCategory === cat.name) setActiveCategory("All");
+    onToast(`Removed category "${cat.name}"`, "info");
+  }
 
   async function handleDuplicate(recipe: Recipe) {
     setBusyId(recipe.id);
@@ -174,8 +232,8 @@ export default function AdminDashboard({
   }
 
   return (
-    <div className="space-y-6">
-      <section className="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5 sm:p-6 space-y-4">
+    <div className="space-y-4 sm:space-y-6">
+      <section className="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-4 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -194,20 +252,20 @@ export default function AdminDashboard({
             </h2>
             <p className="text-xs sm:text-sm text-slate-500">
               Only authenticated admins can upload, edit, or remove recipes,
-              prepping steps, and serving procedures.
+              categories, prepping steps, and serving procedures.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleExportJson}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-stone-100 hover:bg-stone-200 transition"
+              className="min-h-10 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-stone-100 hover:bg-stone-200 transition"
             >
               Export JSON
             </button>
 
-            <label className="cursor-pointer px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-stone-100 hover:bg-stone-200 transition">
+            <label className="cursor-pointer inline-flex items-center justify-center min-h-10 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-stone-100 hover:bg-stone-200 transition">
               Import JSON
               <input
                 type="file"
@@ -220,7 +278,7 @@ export default function AdminDashboard({
             <button
               type="button"
               onClick={handleResetSamples}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-stone-100 hover:bg-red-50 hover:text-red-700 transition"
+              className="min-h-10 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-stone-100 hover:bg-red-50 hover:text-red-700 transition"
             >
               Reset Samples
             </button>
@@ -228,31 +286,77 @@ export default function AdminDashboard({
             <button
               type="button"
               onClick={onCreateNew}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 shadow-xs transition"
+              className="min-h-10 px-4 py-2 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 shadow-xs transition"
             >
               + Create Recipe
             </button>
           </div>
         </div>
 
+        {/* Dynamic Category Manager */}
+        <form
+          onSubmit={handleAddCategory}
+          className="pt-3 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-bold text-slate-600 mr-1">
+              Categories:
+            </span>
+            {categories.map((cat) => (
+              <span
+                key={cat.id}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-200"
+              >
+                <span>{cat.name}</span>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteCategory(cat)}
+                  className="min-w-5 min-h-5 text-amber-700 hover:text-red-600 font-bold leading-none flex items-center justify-center"
+                  title={`Remove ${cat.name}`}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <input
+              type="text"
+              value={newCategoryName}
+              onChange={(e) => setNewCategoryName(e.target.value)}
+              placeholder="New category name..."
+              className="flex-1 sm:w-48 min-h-10 px-3 py-2 rounded-xl border border-stone-300 bg-stone-50 text-xs font-medium focus:ring-2 focus:ring-amber-500 outline-none"
+            />
+            <button
+              type="submit"
+              disabled={addingCategory}
+              className="min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-amber-600 whitespace-nowrap transition"
+            >
+              {addingCategory ? "Adding..." : "+ Add Category"}
+            </button>
+          </div>
+        </form>
+
+        {/* Search & Category Filter */}
         <div className="pt-3 border-t border-stone-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filter by recipe name, base ingredient, or item..."
-            className="w-full md:max-w-md px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500"
+            className="w-full md:max-w-md min-h-10 px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500"
           />
 
-          <div className="flex flex-wrap gap-1.5">
-            {FILTER_CATEGORIES.map((cat) => {
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+            {filterCategories.map((cat) => {
               const active = activeCategory === cat;
               return (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setActiveCategory(cat)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                  className={`min-h-9 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition ${
                     active
                       ? "bg-slate-900 text-white"
                       : "bg-stone-100 text-slate-600 hover:bg-stone-200"
@@ -276,13 +380,13 @@ export default function AdminDashboard({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {filtered.map((recipe) => (
             <article
               key={recipe.id}
               className="bg-white rounded-2xl border border-stone-200/90 shadow-sm hover:shadow-md transition flex flex-col justify-between overflow-hidden"
             >
-              <div className="p-5 space-y-4">
+              <div className="p-4 sm:p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-950">
                     {recipe.category}
@@ -351,7 +455,7 @@ export default function AdminDashboard({
                 <button
                   type="button"
                   onClick={() => onOpenInScaler(recipe.id)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-slate-900 hover:bg-amber-600 transition"
+                  className="min-h-9 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-slate-900 hover:bg-amber-600 transition"
                 >
                   Open in Scaler
                 </button>
@@ -361,7 +465,7 @@ export default function AdminDashboard({
                     type="button"
                     disabled={busyId === recipe.id}
                     onClick={() => onEditRecipe(recipe)}
-                    className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-amber-100 transition"
+                    className="min-h-9 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-amber-100 transition"
                   >
                     Edit
                   </button>
@@ -369,7 +473,7 @@ export default function AdminDashboard({
                     type="button"
                     disabled={busyId === recipe.id}
                     onClick={() => handleDuplicate(recipe)}
-                    className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-sky-100 transition"
+                    className="min-h-9 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-sky-100 transition"
                   >
                     Copy
                   </button>
@@ -377,7 +481,7 @@ export default function AdminDashboard({
                     type="button"
                     disabled={busyId === recipe.id}
                     onClick={() => handleDelete(recipe)}
-                    className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 transition"
+                    className="min-h-9 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 transition"
                   >
                     Delete
                   </button>

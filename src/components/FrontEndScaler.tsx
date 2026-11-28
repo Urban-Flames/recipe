@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Recipe } from "@/lib/types";
+import React, { useEffect, useMemo, useState } from "react";
+import { CategoryRecord, Recipe } from "@/lib/types";
 import { computeScaledRecipe } from "@/lib/scaling";
 
 interface FrontEndScalerProps {
   recipes: Recipe[];
+  categories: CategoryRecord[];
   selectedRecipe: Recipe | null;
   targetBaseQty: number;
   onSelectRecipe: (id: string) => void;
@@ -16,6 +17,7 @@ interface FrontEndScalerProps {
 
 export default function FrontEndScaler({
   recipes,
+  categories,
   selectedRecipe,
   targetBaseQty,
   onSelectRecipe,
@@ -23,6 +25,7 @@ export default function FrontEndScaler({
   onOpenNewRecipe,
   onToast,
 }: FrontEndScalerProps) {
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [autoConvertUnits, setAutoConvertUnits] = useState(true);
   const [checkedIngredients, setCheckedIngredients] = useState<Set<string>>(
     new Set(),
@@ -39,6 +42,29 @@ export default function FrontEndScaler({
     setCheckedPrepSteps(new Set());
     setCheckedServingSteps(new Set());
   }, [selectedRecipe?.id]);
+
+  const filterOptions = useMemo(() => {
+    const names: string[] = [];
+    const seen = new Set<string>();
+
+    for (const c of categories) {
+      const name = String(c?.name || "").trim();
+      if (name && !seen.has(name)) {
+        seen.add(name);
+        names.push(name);
+      }
+    }
+
+    for (const r of recipes) {
+      const name = String(r?.category || "").trim();
+      if (name && !seen.has(name)) {
+        seen.add(name);
+        names.push(name);
+      }
+    }
+
+    return ["All", ...names];
+  }, [categories, recipes]);
 
   if (!selectedRecipe) {
     return (
@@ -60,6 +86,14 @@ export default function FrontEndScaler({
       </div>
     );
   }
+
+  const visibleRecipes =
+    selectedCategory === "All"
+      ? recipes
+      : recipes.filter((r) => r.category === selectedCategory);
+
+  const dropdownRecipes =
+    visibleRecipes.length > 0 ? visibleRecipes : recipes;
 
   const scaled = computeScaledRecipe(
     selectedRecipe,
@@ -133,7 +167,7 @@ export default function FrontEndScaler({
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* Top Bar: Quick Recipe Picker Cards & Dropdown */}
+      {/* Top Bar: Category Filter, Quick Recipe Picker Cards & Dropdown */}
       <section className="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-4 sm:p-5 space-y-4 no-print">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="min-w-0">
@@ -152,7 +186,7 @@ export default function FrontEndScaler({
               onChange={(e) => onSelectRecipe(e.target.value)}
               className="w-full sm:w-64 md:w-72 min-w-0 truncate min-h-11 px-3.5 py-2 rounded-xl border border-stone-300 bg-stone-50 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none"
             >
-              {recipes.map((r) => (
+              {dropdownRecipes.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.title} ({r.baseIngredient.name})
                 </option>
@@ -179,50 +213,100 @@ export default function FrontEndScaler({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          {recipes.map((r) => {
-            const active = r.id === selectedRecipe.id;
+        {/* Category Filter Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mr-1 shrink-0">
+            Categories:
+          </span>
+          {filterOptions.map((catName) => {
+            const active = selectedCategory === catName;
             return (
               <button
-                key={r.id}
+                key={catName}
                 type="button"
-                onClick={() => onSelectRecipe(r.id)}
-                className={`text-left p-3.5 rounded-xl border transition-all ${
+                onClick={() => {
+                  setSelectedCategory(catName);
+                  const matching =
+                    catName === "All"
+                      ? recipes
+                      : recipes.filter((r) => r.category === catName);
+                  if (
+                    matching.length > 0 &&
+                    !matching.some((r) => r.id === selectedRecipe.id)
+                  ) {
+                    onSelectRecipe(matching[0].id);
+                  }
+                }}
+                className={`min-h-9 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition ${
                   active
-                    ? "bg-amber-50 border-amber-400 ring-2 ring-amber-400/20"
-                    : "bg-stone-50/70 border-stone-200 hover:border-amber-300 hover:bg-white"
+                    ? "bg-amber-600 text-white shadow-xs"
+                    : "bg-stone-100 text-slate-700 hover:bg-stone-200"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
-                      active
-                        ? "bg-amber-500 text-white"
-                        : "bg-stone-200/80 text-slate-600"
-                    }`}
-                  >
-                    {r.category}
-                  </span>
-                  <span className="text-[11px] font-mono text-slate-500 truncate">
-                    {r.baseYieldNote || ""}
-                  </span>
-                </div>
-                <div className="font-bold text-sm text-slate-900 mt-1.5 truncate">
-                  {r.title}
-                </div>
-                <div className="text-xs text-slate-600 mt-1 flex items-center justify-between">
-                  <span className="truncate">
-                    Base: <strong>{r.baseIngredient.name}</strong>
-                  </span>
-                  <span className="font-mono font-semibold text-amber-800 ml-2 shrink-0">
-                    {r.baseIngredient.quantity}
-                    {r.baseIngredient.unit}
-                  </span>
-                </div>
+                {catName}
               </button>
             );
           })}
         </div>
+
+        {visibleRecipes.length === 0 ? (
+          <div className="p-6 rounded-xl bg-stone-50 border border-dashed border-stone-300 text-center text-xs text-slate-500">
+            No recipes in &ldquo;{selectedCategory}&rdquo; yet. Switch to{" "}
+            <button
+              type="button"
+              onClick={() => setSelectedCategory("All")}
+              className="font-bold text-amber-700 underline"
+            >
+              All
+            </button>{" "}
+            to view other kitchen items.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {visibleRecipes.map((r) => {
+              const active = r.id === selectedRecipe.id;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => onSelectRecipe(r.id)}
+                  className={`text-left p-3.5 rounded-xl border transition-all ${
+                    active
+                      ? "bg-amber-50 border-amber-400 ring-2 ring-amber-400/20"
+                      : "bg-stone-50/70 border-stone-200 hover:border-amber-300 hover:bg-white"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
+                        active
+                          ? "bg-amber-500 text-white"
+                          : "bg-stone-200/80 text-slate-600"
+                      }`}
+                    >
+                      {r.category}
+                    </span>
+                    <span className="text-[11px] font-mono text-slate-500 truncate">
+                      {r.baseYieldNote || ""}
+                    </span>
+                  </div>
+                  <div className="font-bold text-sm text-slate-900 mt-1.5 truncate">
+                    {r.title}
+                  </div>
+                  <div className="text-xs text-slate-600 mt-1 flex items-center justify-between">
+                    <span className="truncate">
+                      Base: <strong>{r.baseIngredient.name}</strong>
+                    </span>
+                    <span className="font-mono font-semibold text-amber-800 ml-2 shrink-0">
+                      {r.baseIngredient.quantity}
+                      {r.baseIngredient.unit}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Main Base Item Input Card */}

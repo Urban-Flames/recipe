@@ -17,12 +17,12 @@ export interface ProcessStep {
   time?: string;
 }
 
-export type RecipeCategory =
-  | "Baking"
-  | "Mains"
-  | "Pastry & Dessert"
-  | "Sauces & Bases"
-  | "Drinks";
+export type RecipeCategory = string;
+
+export interface CategoryRecord {
+  id: string;
+  name: string;
+}
 
 export interface Recipe {
   id: string;

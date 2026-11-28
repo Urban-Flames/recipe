@@ -1,17 +1,34 @@
 import React, { Suspense } from 'react';
 import { getAllRecipes } from '@/lib/store';
 import { getAdminSession } from '@/lib/auth';
+import { getSql } from '@/lib/db';
+import { CategoryRecord } from '@/lib/types';
 import RatioKitchenApp from '@/components/RatioKitchenApp';
 
+async function getCategories(): Promise<CategoryRecord[]> {
+  try {
+    const sql = getSql();
+    const rows = await sql`SELECT id, name FROM categories ORDER BY name ASC`;
+    return rows.map((r) => ({
+      id: String(r.id),
+      name: String(r.name),
+    }));
+  } catch {
+    return [];
+  }
+}
+
 async function KitchenLoader() {
-  const [recipes, session] = await Promise.all([
+  const [recipes, session, categories] = await Promise.all([
     getAllRecipes(),
     getAdminSession(),
+    getCategories(),
   ]);
 
   return (
     <RatioKitchenApp
       initialRecipes={recipes}
+      initialCategories={categories}
       initialAdminUser={session ? session.username : null}
     />
   );
