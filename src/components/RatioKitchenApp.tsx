@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CategoryRecord, Recipe } from '@/lib/types';
+import { FIXED_CATEGORIES } from '@/lib/categories';
 import FrontEndScaler from './FrontEndScaler';
 import AdminDashboard from './AdminDashboard';
 import RecipeBuilderModal from './RecipeBuilderModal';
@@ -24,8 +25,22 @@ export default function RatioKitchenApp({
   initialCategories,
   initialAdminUser,
 }: RatioKitchenAppProps) {
+  const fixedCategoryRecords = useMemo<CategoryRecord[]>(
+    () =>
+      FIXED_CATEGORIES.map((name, index) => {
+        const matched = initialCategories.find(
+          (c) => c.name.trim().toLowerCase() === name.toLowerCase(),
+        );
+        return {
+          id: matched?.id || `cat_fixed_${index + 1}`,
+          name,
+        };
+      }),
+    [initialCategories],
+  );
+
   const [recipes, setRecipes] = useState<Recipe[]>(initialRecipes);
-  const [categories, setCategories] = useState<CategoryRecord[]>(initialCategories);
+  const [categories, setCategories] = useState<CategoryRecord[]>(fixedCategoryRecords);
   const [adminUser, setAdminUser] = useState<string | null>(initialAdminUser);
   const [activeView, setActiveView] = useState<'frontend' | 'backend'>('frontend');
 
@@ -114,6 +129,20 @@ export default function RatioKitchenApp({
     setTargetBaseQty(saved.baseIngredient.quantity);
     showToast(
       isEdit ? 'Recipe & procedures updated!' : 'New recipe published to kitchen!'
+    );
+  }
+
+  function handleCategoriesChange(next: CategoryRecord[]) {
+    setCategories(
+      FIXED_CATEGORIES.map((name, index) => {
+        const matched = next.find(
+          (c) => c.name.trim().toLowerCase() === name.toLowerCase(),
+        );
+        return {
+          id: matched?.id || `cat_fixed_${index + 1}`,
+          name,
+        };
+      }),
     );
   }
 
@@ -235,7 +264,7 @@ export default function RatioKitchenApp({
                 setTargetBaseQty(next[0].baseIngredient.quantity);
               }
             }}
-            onCategoriesChange={setCategories}
+            onCategoriesChange={handleCategoriesChange}
             onRequireAuth={() => {
               setAdminUser(null);
               setActiveView('frontend');

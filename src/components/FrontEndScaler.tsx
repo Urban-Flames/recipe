@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { CategoryRecord, Recipe } from "@/lib/types";
 import { computeScaledRecipe } from "@/lib/scaling";
+import { FIXED_CATEGORIES } from "@/lib/categories";
 
 interface FrontEndScalerProps {
   recipes: Recipe[];
@@ -17,7 +18,6 @@ interface FrontEndScalerProps {
 
 export default function FrontEndScaler({
   recipes,
-  categories,
   selectedRecipe,
   targetBaseQty,
   onSelectRecipe,
@@ -43,28 +43,7 @@ export default function FrontEndScaler({
     setCheckedServingSteps(new Set());
   }, [selectedRecipe?.id]);
 
-  const filterOptions = useMemo(() => {
-    const names: string[] = [];
-    const seen = new Set<string>();
-
-    for (const c of categories) {
-      const name = String(c?.name || "").trim();
-      if (name && !seen.has(name)) {
-        seen.add(name);
-        names.push(name);
-      }
-    }
-
-    for (const r of recipes) {
-      const name = String(r?.category || "").trim();
-      if (name && !seen.has(name)) {
-        seen.add(name);
-        names.push(name);
-      }
-    }
-
-    return ["All", ...names];
-  }, [categories, recipes]);
+  const filterOptions = useMemo(() => ["All", ...FIXED_CATEGORIES], []);
 
   if (!selectedRecipe) {
     return (
@@ -90,7 +69,11 @@ export default function FrontEndScaler({
   const visibleRecipes =
     selectedCategory === "All"
       ? recipes
-      : recipes.filter((r) => r.category === selectedCategory);
+      : recipes.filter(
+          (r) =>
+            r.category.trim().toLowerCase() ===
+            selectedCategory.trim().toLowerCase(),
+        );
 
   const dropdownRecipes =
     visibleRecipes.length > 0 ? visibleRecipes : recipes;
@@ -229,7 +212,11 @@ export default function FrontEndScaler({
                   const matching =
                     catName === "All"
                       ? recipes
-                      : recipes.filter((r) => r.category === catName);
+                      : recipes.filter(
+                          (r) =>
+                            r.category.trim().toLowerCase() ===
+                            catName.trim().toLowerCase(),
+                        );
                   if (
                     matching.length > 0 &&
                     !matching.some((r) => r.id === selectedRecipe.id)
